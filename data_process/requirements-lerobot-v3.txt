@@ -1,0 +1,3 @@
+# This environment is intentionally separate from the OpenPI/LeRobot v2.1 environment.
+# Python 3.12 is required by LeRobot 0.6.1.
+lerobot[dataset]==0.6.1

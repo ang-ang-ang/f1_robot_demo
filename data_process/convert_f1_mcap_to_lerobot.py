@@ -842,12 +842,12 @@ def _create_dataset(args: Args, image_shapes: dict[str, tuple[int, int, int]]):
         "observation.state": {
             "dtype": "float32",
             "shape": (len(STATE_NAMES),),
-            "names": [list(STATE_NAMES)],
+            "names": list(STATE_NAMES),
         },
         "action": {
             "dtype": "float32",
             "shape": (len(ACTION_NAMES),),
-            "names": [list(ACTION_NAMES)],
+            "names": list(ACTION_NAMES),
         },
     }
     for feature, shape in image_shapes.items():

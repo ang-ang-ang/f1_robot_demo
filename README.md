@@ -115,6 +115,7 @@ data_1009/
 | `data_process.resample_f1_mcap` | 清洗后 MCAP | 固定频率映射、派生 MCAP、Foxglove 诊断话题 | `resampling_mapping.json`、`aligned_20hz.mcap` |
 | `data_process.analyze_f1_resampling` | 映射 JSON 或重采样目录 | 周期 Gap、流内 residual、流间 skew 和静态图 | JSON/Markdown/CSV/PNG |
 | `data_process.convert_f1_mcap_to_lerobot` | 原始或清洗后 MCAP，推荐清洗后 | 固定频率采样并生成 LeRobot 数据集 | Parquet、MP4、meta、转换报告 |
+| `data_process.convert_lerobot_v21_to_v30` | LeRobot v2.1 | 在隔离副本上调用官方迁移器并校验 v3.0 | v3.0 数据集、Episode 映射、迁移报告 |
 | `data_process.analyze_f1_lerobot_operators` | LeRobot 数据集 | 转换后曝光和 State/Action 关节运动复检 | 算子报告、事件/分布 CSV、可选 Mask 视频 |
 | `data_process.detect_f1_objects` | MP4 | YOLOE 开放词汇纸箱/机械臂检测 | 检测框视频、JSON 检测结果 |
 
@@ -573,6 +574,24 @@ artifacts/data_1009/lerobot/
 
 调试可用 `--no-use-videos`，但完整数据集会显著占用更多空间。
 
+### 9.4 非破坏性迁移到 LeRobot v3.0
+
+当前转换器首先生成 v2.1，以兼容 LabelVLA 和当前 OpenPI。需要 v3.0 时，保留 v2.1 并在独立 Python 3.12
+环境中运行官方迁移器包装工具：
+
+```bash
+uv run python -m data_process.convert_lerobot_v21_to_v30 \
+  --input-root artifacts/data_1009/lerobot \
+  --output-root artifacts/data_1009/lerobot_v30 \
+  --python-executable .venv-lerobot-v3/bin/python \
+  --repo-id local/data_1009_v30 \
+  --report-dir artifacts/data_1009/migration_reports \
+  --dry-run
+```
+
+检查通过后移除 `--dry-run`。独立环境安装、转换副作用隔离、全量数值校验、Episode 映射和故障恢复见
+[data_process/LEROBOT_V3_MIGRATION.md](data_process/LEROBOT_V3_MIGRATION.md)。
+
 ## 10. LeRobot 转换后质量算子
 
 入口：
@@ -822,6 +841,8 @@ uv run python -m data_process.analyze_f1_lerobot_operators \
 
 - [data_process/README.md](data_process/README.md)：MCAP 字段映射、转换算法、报告和 OpenPI 接入细节；
 - [data_process/DATA_QUALITY_GUIDE.md](data_process/DATA_QUALITY_GUIDE.md)：综合质量指标、门限和风险解释；
+- [data_process/TIMESTAMP_PIPELINE.md](data_process/TIMESTAMP_PIPELINE.md)：时间源、检测、清洗、重采样算法、核心统计指标和异常判读；
+- [data_process/LEROBOT_V3_MIGRATION.md](data_process/LEROBOT_V3_MIGRATION.md)：LeRobot v2.1→v3.0 独立环境、安全迁移、校验和映射报告；
 - [data_process/QUALITY_OPERATORS.md](data_process/QUALITY_OPERATORS.md)：曝光、Mask、关节运动算子和扩展接口；
 - [data_process/data_wash.md](data_process/data_wash.md)：数据清洗与质量体系的设计记录；
 - [data_process/default_config.toml](data_process/default_config.toml)：时间戳、清洗和转换默认门限；

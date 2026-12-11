@@ -1,6 +1,7 @@
 f1p01_00000000_20260920/*
 test_data/*
 .venv/
+.venv-lerobot-v3/
 __pycache__/
 *.py[cod]
 artifacts/

@@ -8,6 +8,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | `convert_f1_mcap_to_lerobot.py` | 单条/批量 MCAP 转 LeRobot，自动保存每次转换报告 |
+| `convert_lerobot_v21_to_v30.py` | 安全包装官方迁移器，将本地 LeRobot v2.1 非破坏性转换为 v3.0，并验证数值和视频加载 |
 | `analyze_f1_data_quality.py` | 独立数据质量评估，不生成 LeRobot 数据 |
 | `clean_f1_mcap.py` | 单条/批量 MCAP 头相机时间戳清洗入口 |
 | `cleaning.py` | 局部插值、鲁棒帧序号回归、逐帧风险记录和 MCAP 等长补丁 |
@@ -24,6 +25,9 @@
 | `resampling_analysis.py` | JSON/Markdown/CSV 统计与 PNG 图生成 |
 | `default_config.toml` | 质检、时间戳清洗和转换默认门限 |
 | `DATA_QUALITY_GUIDE.md` | 质量指标、风险门限和报告解读说明 |
+| `TIMESTAMP_PIPELINE.md` | 时间戳检测、头相机清洗、固定频率重采样、误差统计和 Foxglove 判读说明 |
+| `LEROBOT_V3_MIGRATION.md` | v2.1→v3.0 独立环境、Dry-run、正式迁移、校验、映射报告和故障处理说明 |
+| `requirements-lerobot-v3.txt` | 独立 LeRobot v3 迁移环境依赖，不应安装进当前 OpenPI/v2.1 环境 |
 | `analyze_f1_mcap_exposure.py` | 直接对原始 MCAP 三路图像分别运行曝光检测并保存原始帧定位信息 |
 | `analyze_f1_lerobot_operators.py` | 对 LeRobot 逐相机曝光和关节运动质量进行可组合分析 |
 | `mcap_quality_source.py` | 原始 MCAP 三路图像独立遍历、JPEG 解码和逐帧来源追踪适配器 |
@@ -60,6 +64,32 @@ uv run python -c "import lerobot, torch, torchcodec; print(lerobot.__version__, 
 正式转换依赖 LeRobot、PyTorch、TorchCodec 和系统 FFmpeg。相关版本已经在 `pyproject.toml` 与 `uv.lock`
 中锁定；不要只在系统 Python 或 Conda `base` 环境中执行 `pip install lerobot`，否则 `uv run` 使用的项目
 虚拟环境仍可能找不到该模块。所有质检、清洗和转换命令都应从仓库根目录通过 `uv run` 执行。
+
+### 1.2 LeRobot v3.0 独立迁移环境
+
+当前 MCAP 转换器、LabelVLA 和 OpenPI 使用 LeRobot v2.1。若还需要 v3.0 交付副本，请保留 v2.1，另外创建
+Python 3.12 环境安装 `requirements-lerobot-v3.txt`，不要直接升级当前项目或 OpenPI 环境：
+
+```bash
+python3.12 -m venv .venv-lerobot-v3
+.venv-lerobot-v3/bin/python -m pip install -r data_process/requirements-lerobot-v3.txt
+```
+
+先检查输入和官方迁移环境：
+
+```bash
+uv run python -m data_process.convert_lerobot_v21_to_v30 \
+  --input-root artifacts/data_1009/lerobot \
+  --output-root artifacts/data_1009/lerobot_v30 \
+  --python-executable .venv-lerobot-v3/bin/python \
+  --repo-id local/data_1009_v30 \
+  --report-dir artifacts/data_1009/migration_reports \
+  --dry-run
+```
+
+去掉 `--dry-run` 后正式转换。工具在隔离副本上调用官方迁移器，默认全量比较转换前后 Parquet，并用 v3
+`LeRobotDataset` 加载首尾帧；不会修改输入 v2.1。详细参数、磁盘空间、报告和失败恢复见
+`LEROBOT_V3_MIGRATION.md`。
 
 可用以下命令确认视频编码工具存在：
 
